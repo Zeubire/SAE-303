@@ -1,0 +1,300 @@
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>AR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+    
+    <script>
+      // Composant A-Frame principal (gestion de l'échelle et de l'opacité)
+      AFRAME.registerComponent('onclick-animate-scale-and-fade', {
+        schema: {
+          factor: {type: 'number', default: 1.5}, 
+          duration: {type: 'number', default: 300},
+          fadedOpacity: {type: 'number', default: 0.25}
+        },
+
+        init: function () {
+          var el = this.el;
+          var data = this.data;
+          
+          var currentScale = el.getAttribute('scale') || {x: 1, y: 1, z: 1};
+          var originalScale = `${currentScale.x} ${currentScale.y} ${currentScale.z}`;
+          var targetScale = `${currentScale.x * data.factor} ${currentScale.y * data.factor} ${currentScale.z * data.factor}`;
+          
+          this.isScaled = false;
+
+          // Fonction pour animer l'opacité des autres éléments (inclus les nouvelles images si visibles)
+          this.setOtherOpacity = function(opacity) {
+            var parent = el.parentNode;
+            if (!parent) return;
+
+            // On prend tous les éléments "cliquables"
+            var children = parent.querySelectorAll('.clickable');
+            
+            children.forEach(function (child) {
+              if (child !== el) {
+                child.setAttribute('animation__fade', {
+                  property: 'material.opacity',
+                  to: opacity,
+                  dur: data.duration,
+                  easing: 'linear'
+                });
+              }
+            });
+          }.bind(this);
+
+          // Fonction pour gérer l'affichage/masquage du contenu spécifique au plan 1
+          this.toggleContent1 = function(visible) {
+            document.querySelector('#content-text-1').setAttribute('visible', visible);
+            document.querySelector('#content-image-10').setAttribute('visible', visible); 
+            document.querySelector('#content-text-2').setAttribute('visible', visible); 
+          };
+
+          // Fonction: Gère l'affichage/masquage du contenu spécifique au plan 6
+          this.toggleDiplomaContent = function(visible) {
+            document.querySelector('#diploma-title').setAttribute('visible', visible);
+            document.querySelector('#diploma-item-1').setAttribute('visible', visible);
+            document.querySelector('#diploma-item-2').setAttribute('visible', visible);
+            document.querySelector('#diploma-item-3').setAttribute('visible', visible);
+            document.querySelector('#diploma-item-4').setAttribute('visible', visible);
+            document.querySelector('#diploma-item-5').setAttribute('visible', visible);
+          };
+
+          // NOUVELLE FONCTION: Gère l'affichage/masquage des 5 nouvelles images (pour plane-7)
+          this.toggleNewImagesContent = function(visible) {
+            document.querySelector('#new-image-1').setAttribute('visible', visible);
+            document.querySelector('#new-image-2').setAttribute('visible', visible);
+            document.querySelector('#new-image-3').setAttribute('visible', visible);
+            document.querySelector('#new-image-4').setAttribute('visible', visible);
+            document.querySelector('#new-image-5').setAttribute('visible', visible);
+          };
+
+
+          el.addEventListener('click', function () {
+            
+            var fromScale = this.isScaled ? targetScale : originalScale;
+            var toScale = this.isScaled ? originalScale : targetScale;
+
+            // 1. Déclenche l'animation d'échelle
+            el.setAttribute('animation', {
+              property: 'scale',
+              from: fromScale,
+              to: toScale,
+              dur: data.duration,
+              easing: 'easeOutQuad' 
+            });
+
+            // 2. Gère l'opacité des autres éléments
+            if (!this.isScaled) {
+              this.setOtherOpacity(data.fadedOpacity);
+            } else {
+              this.setOtherOpacity(1.0); 
+            }
+            
+            var visible = !this.isScaled;
+            
+            // 3. Gère l'affichage du contenu spécifique au PLAN 1
+            if (el.id === 'plane-1') {
+              this.toggleContent1(visible);
+            }
+
+            // 4. Gère l'affichage du contenu spécifique au PLAN 6
+            else if (el.id === 'plane-6') {
+              this.toggleDiplomaContent(visible);
+            }
+            
+            // 5. Gère l'affichage du contenu spécifique au PLAN 7 (NOUVEAU)
+            else if (el.id === 'plane-7') {
+              this.toggleNewImagesContent(visible);
+            }
+
+            this.isScaled = !this.isScaled;
+          }.bind(this));
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <a-scene mindar-image="imageTargetSrc: targets.mind" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+      
+      <a-assets>
+        <img id="1" src="image/1.png"/>
+        <img id="2" src="image/2.png"/>
+        <img id="3" src="image/3.png"/>
+        <img id="4" src="image/4.png"/>
+        <img id="5" src="image/5.png"/>
+        <img id="6" src="image/6.png"/>
+        <img id="7" src="image/7.png"/>
+        <img id="8" src="image/8.png"/>
+        <img id="9" src="image/9.png"/>
+        <img id="10" src="image/tennis.jpg"/>
+        <img id="img-new-1" src="image/fac.jpg"/>
+        <img id="img-new-2" src="image/iut.jpg"/>
+        <img id="img-new-3" src="image/ifms.png"/>
+        <img id="img-new-4" src="image/ismoa.jpg"/>
+        <img id="img-new-5" src="image/isogm.jpg"/>
+      </a-assets>
+
+      <a-camera 
+        position="0 0 0" 
+        look-controls="enabled: false"
+        cursor="rayOrigin: mouse; fuse: false;" 
+        raycaster="far: 100000; objects: .clickable;" 
+      ></a-camera>
+
+      <a-entity mindar-image-target="targetIndex: 0">
+                <a-plane id="plane-1" class="clickable" src="#1" position="0 1 0.5" height="0.5" width="1" rotation="0 0 0" material="alphaTest: 0.5; transparent: true" onclick-animate-scale-and-fade></a-plane>
+        
+                <a-text 
+          id="content-text-1" 
+          value="Au total, 3675 etudiants bitterois ! " 
+          position="0 1.5 0.5" 
+          align="center"
+          color="#FFF" 
+          width="2" 
+          text="font-weight: bold;" 
+          visible="false"
+        ></a-text>
+        
+        <a-plane 
+          id="content-image-10"
+          src="#10" 
+          position="0 -0.3 0.5" 
+          scale="1.5 1.2 1"
+          rotation="0 0 0" 
+          material="alphaTest: 0.5; transparent: true"
+          visible="false"
+        ></a-plane>
+
+        <a-text 
+          id="content-text-2" 
+          value="Presque un tiers du Court principal de Roland-Garros" 
+          position="0 -0.7 0.5" 
+          align="center"
+          color="#FFF" 
+          width="2" 
+          text="font-weight: bold;" 
+          visible="false"
+        ></a-text>
+
+        
+                <a-plane id="plane-6" class="clickable" src="#6" position="0.35 -0.15 0.5" height="0.5" width="0.5" rotation="0 0 0" material="alphaTest: 0.5; transparent: true" onclick-animate-scale-and-fade></a-plane>
+        
+                <a-text
+          id="diploma-title"
+          value="ETUDIANTS PAR TYPE DE DIPLOME"
+          position="-1 0.40 0.55"
+          align="center"
+          color="#FFFFFF"
+          width="2"
+          text="font-weight: bold; wrapCount: 20"
+          visible="false"
+        ></a-text>
+
+        <a-text
+          id="diploma-item-1"
+          value="- Diplome EN: 2665"
+          position="-1.5 0.05 0.55"
+          align="left"
+          color="#FF0000"
+          width="1.8"
+          visible="false"
+        ></a-text>
+        <a-text
+          id="diploma-item-2"
+          value="- Diplome d'Etat: 453"
+          position="-1.5 -0.1 0.55"
+          align="left"
+          color="#ff7f0e"
+          width="1.8"
+          visible="false"
+        ></a-text>
+        <a-text
+          id="diploma-item-3"
+          value="- Titre RNCP: 379"
+          position="-1.5 -0.25 0.55"
+          align="left"
+          color="#2ca02c"
+          width="1.8"
+          visible="false"
+        ></a-text>
+        <a-text
+          id="diploma-item-4"
+          value="- Certificats : 166"
+          position="-1.5 -0.4 0.55"
+          align="left"
+          color="#0000FF"
+          width="1.8"
+          visible="false"
+        ></a-text>
+        <a-text
+          id="diploma-item-5"
+          value="- Titre Professionnel: 12"
+          position="-1.5 -0.55 0.55"
+          align="left"
+          color="#8c564b"
+          width="1.8"
+          visible="false"
+        ></a-text>
+
+                <a-plane id="plane-7" class="clickable" src="#7" position="0 -0.85 0.5" height="0.5" width="1" rotation="0 0 0" material="alphaTest: 0.5; transparent: true" onclick-animate-scale-and-fade></a-plane>
+        
+        <a-plane 
+          id="new-image-1" 
+          src="#img-new-1" 
+          position="-1.5 -0.85 0.55" 
+          height="0.3" 
+          width="0.3" 
+          rotation="0 0 0" 
+          material="transparent: true"
+          visible="false"
+        ></a-plane>
+        <a-plane 
+          id="new-image-2" 
+          src="#img-new-2" 
+          position="-1 -0.85 0.55" 
+          height="0.3" 
+          width="0.3" 
+          rotation="0 0 0" 
+          material="transparent: true"
+          visible="false"
+        ></a-plane>
+        <a-plane 
+          id="new-image-3" 
+          src="#img-new-5" 
+          position="1 -0.85 0.55" 
+          height="0.3" 
+          width="0.3" 
+          rotation="0 0 0" 
+          material="transparent: true"
+          visible="false"
+        ></a-plane>
+        <a-plane 
+          id="new-image-4" 
+          src="#img-new-4" 
+          position="1.5 -0.85 0.55" 
+          height="0.3" 
+          width="0.3" 
+          rotation="0 0 0" 
+          material="transparent: true"
+          visible="false"
+        ></a-plane>
+        <a-plane 
+          id="new-image-5" 
+          src="#img-new-3" 
+          position="0 -0.1 0.55" 
+          height="0.5" 
+          width="0.5" 
+          rotation="0 0 0" 
+          material="transparent: true"
+          visible="false"
+        ></a-plane>
+
+                
+      </a-entity>
+    </a-scene>
+  </body>
+</html>
